@@ -8,7 +8,7 @@
 const http = require('http');
 
 const PORTA = process.env.PORT || 3000;
-const CURTIDAS = +process.env.CURTIDAS || 100; // curtidas para pescar um peixe pequeno
+const CURTIDAS = +process.env.CURTIDAS || 50; // curtidas para pescar um peixe pequeno
 const CHAVE_EULER = process.env.EULER_API_KEY || ''; // opcional: chave do eulerstream.com
 
 const nz = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
