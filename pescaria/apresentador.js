@@ -169,15 +169,13 @@
   function falaPronta(f) {
     const n = f.nomes && f.nomes.length ? f.nomes[f.nomes.length - 1] : 'galera';
     switch (f.tipo) {
-      case 'pesca': return pick(['OLHA ISSO! ' + n + ' fisgou um peixão! Que pescaria, meu povo!', 'É PEIXE! ' + n + ' tá on fire hoje, quem vai alcançar?', 'Segura que vem! ' + n + ' puxou mais um da água!']);
-      case 'lider': { const t = [...P].sort((a, b) => b.pts - a.pts)[0]; return pick(['Ihhhh galera, ' + (t ? t.name : n) + ' tá em primeiro! Vocês vão deixar?', 'Mudou o ranking! ' + (t ? t.name : n) + ' assumiu a liderança, quem tem coragem de passar?']); }
-      case 'barco': return pick(['Bem-vindo a bordo, ' + n + '! Chegou nos 500 pontos e agora pesca comigo no barco!', 'Olha quem subiu no barco! ' + n + ', 500 pontos! Quem vai ser o próximo a bordo?']);
+      case 'pesca': return pick(['OLHA ISSO! ' + n + ' fisgou um peixão! Que pescaria!', 'É PEIXE! ' + n + ' tá on fire hoje!', 'Segura que vem! ' + n + ' puxou mais um!']);
+      case 'lider': { const t = [...P].sort((a, b) => b.pts - a.pts)[0]; return pick(['Mudou o ranking! ' + (t ? t.name : n) + ' assumiu a liderança!', 'Olha só, ' + (t ? t.name : n) + ' tá em primeiro agora!']); }
+      case 'barco': return pick(['Bem-vindo a bordo, ' + n + '! Agora pesca comigo no barco!', 'Olha quem subiu no barco! ' + n + ', 500 pontos!']);
       case 'trono': return pick([n + ' chegou nos 200 e ganhou o banco gigante!', 'Olha o trono do ' + n + '! 200 pontos!']);
-      case 'mergulho': return pick(['OLHA O MERGULHO! ' + n + ' bateu 100 pontos e pulou no lago! Quem é o próximo?', 'Que mergulho, ' + n + '! Chegou nos 100 pontos! Bora, galera, quem vai pular agora?']);
-      case 'sentou': return pick(['Bem-vindo ao lago, ' + n + '! Manda curtidas e presentes pra pescar!', 'Senta aí, ' + n + '! Cada 100 curtidas é um peixe, e presente pesca peixe melhor!']);
-      case 'chegou': return pick(['Chegou ' + n + '! Comenta qualquer coisa e senta pra pescar!', 'Fala, ' + n + '! O lago tá cheio de peixe, comenta qualquer coisa pra entrar!']);
-      case 'chat': return pick(['Valeu pelo comentário, ' + n + '! Bora pescar que o peixe tá mordendo!', 'É isso aí, ' + n + '! E aí, vai pescar ou vai só olhar?']);
-      default: return pick(['Atenção, pescadores! Comenta qualquer coisa no chat pra sentar no lago!', 'Cada 100 curtidas é um peixinho! Rosa pesca o peixe da rosa, e a Capybara traz um peixe surpresa!', 'O lago tá calmo demais... quem vai ser o primeiro a pescar um peixe dourado?', 'Olha o ranking, galera! Quem vai tomar o primeiro lugar?']);
+      case 'mergulho': return pick(['OLHA O MERGULHO! ' + n + ' bateu 100 pontos!', 'Que mergulho, ' + n + '! Cem pontos!']);
+      case 'chat': return pick(['É isso aí, ' + n + '! O peixe tá mordendo!', 'Boa, ' + n + '! Que lago animado hoje!']);
+      default: return pick(['Dá um tep tep na telinha que o peixe vem!', 'Que pescaria boa hoje, hein, galera!', 'Olha o ranking, galera, tá pegando fogo!']);
     }
   }
 
@@ -244,18 +242,16 @@
   const lider1 = () => [...P].sort((a, b) => b.pts - a.pts)[0];
   // explicacoes das legendas: frases prontas (a voz de cada uma e gravada 1 vez e guardada no celular)
   const FRASES = [
-    ['Comenta qualquer coisa no chat e senta aqui no lago pra pescar!', 'Quer pescar com a gente? É só comentar no chat!', 'Chat parado não pesca peixe! Comenta aí e entra no jogo!'],
-    ['Cada 100 curtidas é um peixinho de 1 ponto, bora curtir!', 'Enche a tela de curtida! Cem curtidas, um peixinho!'],
-    ['Mandou Rosa, pescou o peixe da rosa: 10 pontos!', 'Uma Rosa vale o peixe da rosa, 10 pontinhos!'],
-    ['Quem vai ser o rei do ranking hoje, hein?', 'O primeiro lugar tá aí pra quem quiser, ó!', 'Olha o ranking, galera! Quem vai tomar a liderança?'],
-    ['Team Bracelet pesca o peixe dourado: 20 pontos!', 'Quer o peixe dourado? Manda um Team Bracelet: 20 pontos!'],
-    ['Chegou nos 100 pontos? Pula na água e dá um mergulho!', 'Bateu 100 pontos, é mergulho no lago!'],
-    ['Finger Heart traz o peixe robô: 50 pontos de uma vez!', 'Um Finger Heart e lá vem o peixe robô, 50 pontos!'],
-    ['200 pontos ganha o banco gigante, lá no alto!', 'Chegou nos 200? Ganha o banco gigante, acima de todo mundo!'],
-    ['Tiny Diny pesca a baleia: 100 pontos!', 'Quer pescar uma baleia? Tiny Diny: 100 pontos!'],
-    ['Chegou nos 500? Pula na água e vem pescar no meu barco!', 'Com 500 pontos você vem pescar do meu lado aqui no barco!'],
-    ['A Capybara traz o peixe misterioso surpresa: 300 pontos!', 'Capybara é o peixe surpresa: 300 pontos!']
+    ['Bem-vindos à Pescaria ao Vivo, o lago mais animado do TikTok!', 'Que tarde linda pra pescar, hein, galera!', 'Aqui é o Capitão Pescador, direto do meu barquinho!'],
+    ['Dá aquele tep tep na telinha que o peixinho vem!', 'Tep tep na tela, galera, que o lago esquenta!'],
+    ['Quem vai ser o rei do ranking hoje, hein?', 'O primeiro lugar tá aí, quem vai tomar?', 'Olha o ranking, galera! Tá pegando fogo!'],
+    ['Esse lago tá cheio de peixe hoje, que beleza!', 'Ouvi dizer que tem uma baleia escondida nesse lago!'],
+    ['Chegou nos 100 pontos? É mergulho no lago!', 'Cem pontos e o pescador pula na água, que festa!'],
+    ['Com 200 pontos o pescador ganha o banco gigante!', 'Banco gigante, lá no alto, pra quem chegar nos 200!'],
+    ['Com 500 pontos o pescador vem pescar no meu barco!', 'Quinhentos pontos e tem lugar pra você aqui no barco!'],
+    ['Pescador que é pescador tem paciência, viu?', 'Contam que já pescaram um peixe do tamanho desse barco aqui!']
   ];
+
   const vozAtual = () => localStorage.getItem('pesc_voz') || 'cedar';
   const chaveVoz = t => vozAtual() + '|' + t;
   const lerVoz = k => window.abreBanco ? abreBanco().then(db => new Promise(ok => { const q = db.transaction('vozes').objectStore('vozes').get(k); q.onsuccess = () => ok(q.result ? q.result.a : null); q.onerror = () => ok(null); })).catch(() => null) : Promise.resolve(null);
