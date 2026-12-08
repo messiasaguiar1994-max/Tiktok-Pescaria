@@ -148,8 +148,13 @@
   }
 
   // ganchos do jogo
+  let ultTep = 0;
   window.onPesca = (p, peixe, pontos, nivel, rapida) => {
-    if (!rapida) poe('pesca', p.name + ' acabou de pescar: ' + peixe + ' (vale ' + pontos + ' pontos). Elogie e comente o peixe.', 5 + nivel, { nome: p.name });
+    if (nivel === 0) { // peixinho de tep tep: parabeniza com frase pronta (sem IA)
+      if (agora() - ultTep > 12000) { ultTep = agora(); const n = p.name;
+        const fr = [n + ' fisgou um peixinho! Boa pescaria!', 'Olha o peixinho do ' + n + '! Parabéns!', 'Mandou bem, ' + n + '! Mais um no balde!', 'É peixe! ' + n + ' tá pegando o jeito!', n + ' pescou mais um! Quem será o próximo?', 'Que capricho, ' + n + '! Peixinho fresquinho!'];
+        fila.push({ tipo: 'parado', texto: fr[Math.random() * fr.length | 0], semCache: true, prio: 6, t: agora(), nomes: [n] }); }
+    } else if (!rapida) poe('pesca', p.name + ' acabou de pescar: ' + peixe + ' (vale ' + pontos + ' pontos). Elogie e comente o peixe.', 5 + nivel, { nome: p.name });
     const top = [...P].sort((a, b) => b.pts - a.pts)[0];
     if (top && lider && top !== lider) poe('lider', top.name + ' passou ' + lider.name + ' e agora e o primeiro do ranking! Provoque o pessoal a reagir.', 9);
     if (top) lider = top;
@@ -215,7 +220,7 @@
     ocupado = true; inicioFala = agora();
     let texto = '', audio = '';
     const srv = window.SERVIDOR, usu = (localStorage.getItem('pesc_usuario') || 'teste');
-    if (f.tipo === 'parado' && f.texto) { texto = f.texto; audio = await vozGuardada(texto, iaLigada()) || ''; } // frase pronta: voz guardada
+    if (f.tipo === 'parado' && f.texto) { texto = f.texto; if (f.semCache) { if (iaLigada()) { const j = await pedeVoz(texto); audio = j.audio || ''; } } else audio = await vozGuardada(texto, iaLigada()) || ''; } // frase pronta: voz guardada
     else if (srv && (f.teste || podeIA())) {
       try {
         const c = new AbortController(), tm = setTimeout(() => c.abort(), 12000);
