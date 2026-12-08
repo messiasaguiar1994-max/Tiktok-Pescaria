@@ -99,6 +99,8 @@
   const chat = []; // ultimos comentarios
   let lider = null, ultimaFala = 0, falando = false, ocupado = false;
   const fila = [];
+  // falas prontas de acontecimentos do lago (voz gravada uma vez e guardada; nao gasta IA)
+  window.dizPronto = (texto, prio) => { if (!cfg.ligado()) return; if (fila.length > 10) return; fila.push({ tipo: 'parado', texto, prio: prio || 6, t: Date.now(), nomes: [] }); };
   const agora = () => Date.now();
   function contexto() {
     const r = [...P].sort((a, b) => b.pts - a.pts).slice(0, 3).map((p, i) => (i + 1) + 'o ' + p.name + ' (' + p.pts + ' pontos)').join(', ');
@@ -320,6 +322,61 @@
     }
   };
 
+  // ---------- o capitao tambem pesca do barco ----------
+  const vara = new T.Group(); vara.position.set(0.35, 1.1, 0.2); lugar.add(vara);
+  const varaM = new T.Mesh(new T.CylinderGeometry(0.02, 0.035, 2.4, 6), M(0x5a3a1e)); varaM.position.y = 1.1; vara.add(varaM);
+  vara.rotation.order = 'YXZ'; vara.rotation.y = Math.PI / 2; vara.rotation.x = 0.9;
+  const ponta = new T.Object3D(); ponta.position.y = 2.3; vara.add(ponta);
+  const linhaG = new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()]);
+  const linhaC = new T.Line(linhaG, new T.LineBasicMaterial({ color: 0xffffff })); linhaC.frustumCulled = false; linhaC.visible = false; sc.add(linhaC);
+  const boiaC = new T.Mesh(new T.SphereGeometry(0.1, 10, 8), M(0xe23a2e)); boiaC.visible = false; sc.add(boiaC);
+  const ACHADOS = [
+    { tipo: 'peixe', peso: 5, frases: ['Olha o peixinho do capitão!', 'Pesquei um! O capitão ainda tá em forma!', 'Esse vai pro jantar do capitão!'] },
+    { tipo: 'bota', peso: 2, frases: ['Uma bota velha? De novo?!', 'Achei a bota que perdi ano passado!'] },
+    { tipo: 'pneu', peso: 1, frases: ['Um pneu! Quem jogou isso no meu lago?!', 'Pneu no anzol, que vergonha, capitão!'] },
+    { tipo: 'galocha', peso: 1, frases: ['Uma galocha amarela, que pescaria chique!', 'Galocha! Agora só falta achar o par!'] }
+  ];
+  function mkAchado(tipo) {
+    if (tipo === 'peixe') { try { const f = mkFish(F[R() < 0.7 ? 0 : 1]); f.scale.multiplyScalar(0.9); return f; } catch (e) {} }
+    const g = new T.Group();
+    if (tipo === 'pneu') { const t = new T.Mesh(new T.TorusGeometry(0.32, 0.13, 10, 20), M(0x1b1b1b)); g.add(t); }
+    else {
+      const cor = tipo === 'galocha' ? 0xf2c230 : 0x5b3a22;
+      const cano = new T.Mesh(new T.CylinderGeometry(0.14, 0.14, 0.5, 10), M(cor)); cano.position.y = 0.25;
+      const pe = new T.Mesh(new T.BoxGeometry(0.26, 0.16, 0.42), M(cor)); pe.position.set(0, 0.02, 0.1);
+      g.add(cano, pe);
+    }
+    return g;
+  }
+  let pesca = null, proxPesca = 25;
+  function capitaoPesca(t) {
+    if (!pesca) {
+      if (t < proxPesca || falando || cur || window.MERGULHO) { vara.rotation.x += (0.9 - vara.rotation.x) * 0.1; return; }
+      pesca = { t0: t, fase: 0 };
+    }
+    const e = t - pesca.t0, pt = ponta.getWorldPosition(new T.Vector3());
+    if (e < 0.6) { vara.rotation.x = 0.9 - 1.2 * Math.sin(Math.PI * e / 0.6); }
+    else if (e < 6) { // linha na agua, esperando
+      if (pesca.fase < 1) { pesca.fase = 1; const lado = barco.localToWorld(new T.Vector3(4.5, 0, 0)); pesca.b = new T.Vector3(lado.x, 0.08, lado.z); }
+      vara.rotation.x = 1.1 + (e > 4.6 ? Math.sin(e * 30) * 0.08 : 0);
+      boiaC.visible = linhaC.visible = true; boiaC.position.copy(pesca.b); boiaC.position.y = 0.08 + (e > 4.6 ? Math.sin(e * 25) * 0.08 : Math.sin(e * 2) * 0.02);
+    } else if (e < 7.6) { // puxa
+      if (pesca.fase < 2) {
+        pesca.fase = 2; let s = R() * ACHADOS.reduce((a, x) => a + x.peso, 0); pesca.a = ACHADOS.find(x => (s -= x.peso) < 0) || ACHADOS[0];
+        pesca.o = mkAchado(pesca.a.tipo); sc.add(pesca.o); try { splash(); } catch (x) {}
+      }
+      const u = (e - 6) / 1.6; vara.rotation.x = 1.1 - 1.4 * Math.min(1, u * 1.5);
+      const dst = barco.localToWorld(new T.Vector3(0, 1.4, 0)); pesca.o.position.lerpVectors(pesca.b, dst, u); pesca.o.position.y += Math.sin(Math.PI * u) * 2.2; pesca.o.rotation.z = Math.sin(u * 10) * 0.6;
+      boiaC.position.copy(pesca.o.position);
+    } else if (e < 9.5) {
+      if (pesca.fase < 3) { pesca.fase = 3; const fr = pesca.a.frases; try { dizPronto(fr[R() * fr.length | 0], 6); } catch (x) {} }
+      const dst = barco.localToWorld(new T.Vector3(0, 1.4 + Math.sin(e * 3) * 0.1, 0)); pesca.o.position.copy(dst); pesca.o.rotation.y += 0.05;
+    } else {
+      sc.remove(pesca.o); boiaC.visible = linhaC.visible = false; pesca = null; proxPesca = t + 50 + R() * 40; return;
+    }
+    if (linhaC.visible) { const a = linhaG.attributes.position; a.setXYZ(0, pt.x, pt.y, pt.z); a.setXYZ(1, boiaC.position.x, boiaC.position.y, boiaC.position.z); a.needsUpdate = true; }
+  }
+
   // ---------- movimento ----------
   let ang = 0;
   const CAB = new T.Vector3();
@@ -337,7 +394,7 @@
   }
   window.onQuadro = (dt, t) => {
     document.body.classList.toggle('captura', !!cur); // na hora da captura do peixe, esconde os baloes
-    posBalao();
+    posBalao(); try { capitaoPesca(t); } catch (e) {}
     if (mixer) mixer.update(dt);
     ang += VEL * dt;
     const x = CENTRO.x + Math.cos(ang) * RAIO, z = CENTRO.z + Math.sin(ang) * RAIO * 0.75;
@@ -347,7 +404,7 @@
     bandeira.rotation.y = Math.sin(t * 4) * 0.25;
     // apresentador vira para a camera e mexe a boca/braco quando fala
     const alvo = new T.Vector3().copy(cam.position); lugar.updateWorldMatrix(true, false);
-    const local = lugar.worldToLocal(alvo); lugar.children[0] && (lugar.children[0].rotation.y = Math.atan2(local.x, local.z));
+    const local = lugar.worldToLocal(alvo); pessoa && (pessoa.rotation.y = Math.atan2(local.x, local.z));
     const u = pessoa.userData || {};
     if (u.boca) u.boca.scale.y = falando ? 0.35 + Math.abs(Math.sin(t * 14)) * 0.9 : 0.35;
     if (u.bD) u.bD.rotation.x = falando ? -1.2 + Math.sin(t * 3) * 0.15 : -0.2;
