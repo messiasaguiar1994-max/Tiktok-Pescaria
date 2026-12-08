@@ -34,7 +34,7 @@
       if (Math.random() < 0.5) diz(pick([p.name + ' foi descansar, até mais!', 'Tchau, ' + p.name + ', volta logo!']), 6);
     } else if (n < alvo && t > proxEntra) { entraNpc(); proxEntra = t + 12; }
     // os do lago pescam de vez em quando (com a camera mostrando), so quando nao tem fila de gente de verdade
-    if (n && t > proxPesca && livre() && !Q.length) {
+    if (n && t > proxPesca && livre() && !Q.length && !ev) {
       const p = pick(npcs()); if (p && p.g.parent) Q.push({ p, tier: Math.random() < 0.8 ? 0 : 1 });
       proxPesca = t + (r ? 40 : 18) + Math.random() * 10;
     }
@@ -64,13 +64,25 @@
       else { f.o.userData.v.y -= 9.8 * dt; f.o.position.addScaledVector(f.o.userData.v, dt); f.o.material.opacity = 1 - u; }
     }
   }
+  const VZ = new T.Vector3();
+  function peixeReal(i) {
+    const L = window.CARDUME || []; if (!L.length) return null;
+    const g = L[i % L.length]; const raw = T.SkeletonUtils.clone(g.scene);
+    raw.updateMatrixWorld(true); const K = skinBox(raw), sz = VZ.set(K[3] - K[0], K[4] - K[1], K[5] - K[2]), comp = Math.max(sz.x, sz.z) || 1;
+    const longoX = sz.x >= sz.z; raw.position.sub(new T.Vector3((K[0] + K[3]) / 2, (K[1] + K[4]) / 2, (K[2] + K[5]) / 2));
+    const w = new T.Group(), inner = new T.Group(); inner.add(raw); if (!longoX) inner.rotation.y = Math.PI / 2; // comprimento no eixo X
+    w.add(inner); w.scale.setScalar((1.1 + Math.random() * 0.5) / comp);
+    w.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; const ms = Array.isArray(o.material) ? o.material : [o.material]; o.material = ms.map(m => { const c = m.clone(); if ('metalness' in c) { c.metalness = 0; c.roughness = 0.5; } if (c.emissive) c.emissive.setRGB(0.22, 0.22, 0.2); return c; }); if (o.material.length === 1) o.material = o.material[0]; } });
+    if (g.animations && g.animations.length) { const mx = new T.AnimationMixer(raw); const a = mx.clipAction(g.animations[0]); a.timeScale = 1.6; a.time = Math.random(); a.play(); w.userData.mx = mx; }
+    return w;
+  }
   let ev = null, proxEv = 45;
   let foco = null; // camera olha o acontecimento
   const EVENTOS = {
     cardume: {
       dur: 5, frases: ['Olha o cardume pulando! Esse lago tá vivo!', 'Eita, um cardume inteiro saltando ali!', 'Viram isso? Peixe pulando pra todo lado!'],
-      ini(e) { e.p = pontoLago(10); e.f = []; for (let i = 0; i < 7; i++) { const o = mkFish0({ c: [0xc9d6e3, 0xffb347, 0x9fd3ff][i % 3], s: 0.7 }); o.visible = false; sc.add(o); e.f.push({ o, d: i * 0.35 + Math.random() * 0.2, a: Math.random() * 6.28, s: 1.2 + Math.random() }); } foco = e.p; },
-      anda(e, k) { e.f.forEach(f => { const u = (k - f.d) / 0.9; if (u < 0 || u > 1) { f.o.visible = false; if (u > 1 && !f.fim) { f.fim = 1; } return; } if (!f.ok) { f.ok = 1; const q = e.p.clone().add(new T.Vector3(Math.cos(f.a) * 1.5, 0, Math.sin(f.a) * 1.5)); f.q = q; anel(q, 0.6); gotas(q, 8, 2); try { splash(); } catch (x) {} } f.o.visible = true; f.o.position.copy(f.q).add(new T.Vector3(Math.cos(f.a) * u * f.s, Math.sin(Math.PI * u) * 2.2, Math.sin(f.a) * u * f.s)); f.o.rotation.y = -f.a; f.o.rotation.z = (0.5 - u) * 2; if (u > 0.95 && !f.mergulhou) { f.mergulhou = 1; anel(f.o.position, 0.5); } }); },
+      ini(e) { e.p = pontoLago(10); e.f = []; for (let i = 0; i < 7; i++) { const o = peixeReal(i) || mkFish0({ c: [0xc9d6e3, 0xffb347, 0x9fd3ff][i % 3], s: 0.7 }); o.visible = false; sc.add(o); e.f.push({ o, d: i * 0.35 + Math.random() * 0.2, a: Math.random() * 6.28, s: 1.2 + Math.random() }); } foco = e.p; },
+      anda(e, k) { e.f.forEach(f => { const u = (k - f.d) / 0.9; if (u < 0 || u > 1) { f.o.visible = false; if (u > 1 && !f.fim) { f.fim = 1; } return; } if (!f.ok) { f.ok = 1; const q = e.p.clone().add(new T.Vector3(Math.cos(f.a) * 1.5, 0, Math.sin(f.a) * 1.5)); f.q = q; anel(q, 0.6); gotas(q, 8, 2); try { splash(); } catch (x) {} } f.o.visible = true; f.o.position.copy(f.q).add(new T.Vector3(Math.cos(f.a) * u * f.s, Math.sin(Math.PI * u) * 2.2, Math.sin(f.a) * u * f.s)); f.o.rotation.y = -f.a; f.o.rotation.z = (0.5 - u) * 1.6; if (f.o.userData.mx) f.o.userData.mx.update(0.016); if (u > 0.95 && !f.mergulhou) { f.mergulhou = 1; anel(f.o.position, 0.5); } }); },
       fim(e) { e.f.forEach(f => sc.remove(f.o)); }
     },
     baleia: {
@@ -85,6 +97,25 @@
         if (k > 7.2 && !e.b) { e.b = 1; anel(e.p, 1.6); }
       },
       fim(e) { sc.remove(e.o); }
+    },
+    barco: {
+      dur: 6, frases: ['Opa! Os peixes tão pulando por cima do meu barco!', 'Olha isso, pularam por cima do barco!', 'Até os peixes querem pescar comigo!'],
+      ini(e) { if (!window.BARCO) { e.f = []; return; } e.f = []; for (let i = 0; i < 5; i++) { const o = peixeReal(i) || mkFish0({ c: 0xc9d6e3, s: 0.7 }); o.visible = false; sc.add(o); e.f.push({ o, d: i * 0.45 }); } foco = BARCO.position.clone(); },
+      anda(e, k) {
+        const B = window.BARCO; if (!B) return;
+        e.f.forEach((f, i) => {
+          const u = (k - f.d) / 1.1; if (u < 0 || u > 1) { f.o.visible = false; return; }
+          B.updateMatrixWorld(true);
+          const lado = i % 2 ? 1 : -1, de = B.localToWorld(new T.Vector3(3.2 * lado, 0, (i - 2) * 0.6)), para = B.localToWorld(new T.Vector3(-3.2 * lado, 0, (i - 2) * 0.6 + 0.4));
+          if (!f.ok) { f.ok = 1; de.y = 0; anel(de, 0.5); gotas(de, 8, 2); try { splash(); } catch (x) {} }
+          f.o.visible = true; f.o.position.lerpVectors(de, para, u); f.o.position.y = Math.sin(Math.PI * u) * 4.2;
+          f.o.rotation.set(0, Math.atan2(-(para.z - de.z), para.x - de.x), (0.5 - u) * 1.8);
+          if (f.o.userData.mx) f.o.userData.mx.update(0.016);
+          if (u > 0.96 && !f.fim) { f.fim = 1; para.y = 0; anel(para, 0.5); gotas(para, 6, 1.6); }
+        });
+        foco = B.position.clone();
+      },
+      fim(e) { e.f.forEach(f => sc.remove(f.o)); }
     },
     chuva: {
       dur: 22, frases: ['Xi, chegou uma chuvinha! Pescador de verdade não liga!', 'Chuva no lago, o peixe adora!', 'Molhou, mas a pescaria continua!'],
@@ -113,7 +144,7 @@
       fim(e) { sc.remove(e.o); }
     }
   };
-  const ORDEM = ['cardume', 'baleia', 'cardume', 'chuva', 'cardume', 'arco'];
+  const ORDEM = ['cardume', 'barco', 'baleia', 'cardume', 'barco', 'chuva', 'cardume', 'barco', 'arco'];
   let nEv = 0;
   function cuidaEventos(t, dt) {
     if (!ev) {

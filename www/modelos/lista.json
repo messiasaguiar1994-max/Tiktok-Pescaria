@@ -16,6 +16,14 @@
   "url": "modelos/barco_do_apresentador.glb"
  },
  {
+  "nome": "cardume_a.glb",
+  "url": "modelos/cardume_a.glb"
+ },
+ {
+  "nome": "cardume_b.glb",
+  "url": "modelos/cardume_b.glb"
+ },
+ {
   "nome": "grama.glb",
   "url": "modelos/grama.glb"
  },
