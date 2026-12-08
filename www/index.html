@@ -106,11 +106,13 @@ if(ch&&ch.novo){const m=T.SkeletonUtils.clone(ch.o);const r=sentaNovo(m,ch);arm=
 const bob=new T.Mesh(new T.SphereGeometry(.1,10,8),M(0xe23a2e));const dx=seat.x-LC[0],dz=seat.z-LC[1],dl=Math.hypot(dx,dz),br=16+R()*3;bob.position.set(LC[0]+dx/dl*br,.08,LC[1]+dz/dl*br);sc.add(bob);
 const lg=new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),line=new T.Line(lg,new T.LineBasicMaterial({color:0xffffff}));line.frustumCulled=false;sc.add(line);
 const p={name,id:id||name,g,rod,bob,bt:bob.position.clone(),line,lb,mx,ar:arm,st:1,t0:clk.elapsedTime,seat,fx:-Math.sin(seat.ry),fz:-Math.cos(seat.ry),pts:0,inv:{},rare:0,seed:R()*6};seat.p=p;P.push(p);flash(name+' sentou no banco!',1800);renderRank();try{window.onSentou&&onSentou(p)}catch(x){}if(foto)setPhoto(p,(window.SERVIDOR||'')+'/foto?u='+encodeURIComponent(foto));return p}
+// tira alguem do lago (usado pelos pescadores do lago quando gente de verdade chega)
+function removeP(p){const i=P.indexOf(p);if(i<0)return;P.splice(i,1);sc.remove(p.g);sc.remove(p.bob);sc.remove(p.line);if(p.seat&&p.seat.p===p)p.seat.p=null;try{window.tronoRemove&&tronoRemove(p)}catch(e){}for(let k=Q.length-1;k>=0;k--)if(Q[k].p===p)Q.splice(k,1);renderRank()}
 const who=()=>P.find(p=>p.name===$('nm').value.trim())||P[P.length-1];
 // painéis
 let bt;function flash(m,ms){const b=$('banner');b.textContent=m;b.style.opacity=1;clearTimeout(bt);bt=setTimeout(()=>b.style.opacity=0,ms)}
-function renderRank(){const s=[...P].sort((a,b)=>b.pts-a.pts).slice(0,5);$('rk').innerHTML=s.length?s.map((p,i)=>`<div class="rw"><b class="m m${i}">${i+1}</b><span class="nm">${esc(p.name)}</span><span class="pt">${p.pts}</span><span class="st">${'★'.repeat(p.rare)}</span></div>`).join(''):'ninguém ainda'}
-function renderJar(p){$('jt').textContent='Viveiro de '+p.name;const e=Object.entries(p.inv);$('jr').innerHTML=e.length?e.map(([k,v])=>`<div class="rw"><span class="nm">${esc(k)}</span><span class="pt">×${v}</span></div>`).join(''):'vazio'}
+function renderRank(){const s=[...P].filter(p=>!p.npc).sort((a,b)=>b.pts-a.pts).slice(0,5);$('rk').innerHTML=s.length?s.map((p,i)=>`<div class="rw"><b class="m m${i}">${i+1}</b><span class="nm">${esc(p.name)}</span><span class="pt">${p.pts}</span><span class="st">${'★'.repeat(p.rare)}</span></div>`).join(''):'ninguém ainda'}
+function renderJar(p){if(p.npc)return;$('jt').textContent='Viveiro de '+p.name;const e=Object.entries(p.inv);$('jr').innerHTML=e.length?e.map(([k,v])=>`<div class="rw"><span class="nm">${esc(k)}</span><span class="pt">×${v}</span></div>`).join(''):'vazio'}
 // áudio gerado pelo código
 let AC,MG,NB;
 function noise(f,q,g,lf){const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type='bandpass';fl.frequency.value=f;fl.Q.value=q;const gn=AC.createGain();gn.gain.value=g;s.connect(fl);fl.connect(gn);gn.connect(MG);s.start();
@@ -146,7 +148,7 @@ const FXS=[()=>tn('sine',500,900,0,.15,.12),
 ()=>{[523,659,784,988,1175,1319,1568,1760,2093].forEach((f,i)=>tn('sine',f,f,i*.11,1.4,.08));[880,1109,1319].forEach(f=>tn('sine',f,f*1.01,1,3,.05,[5,8]))}];
 // diretor de câmera: aérea ampla, passeio aéreo lento e zoom em um espectador
 const CD=[9,18,7],cm={m:0,t0:0,tg:null};
-function idleCam(t){if(t-cm.t0>CD[cm.m]){cm.m=(cm.m+1)%3;cm.t0=t;if(cm.m===2){cm.tg=P.length?P[R()*P.length|0]:null;if(!cm.tg)cm.m=0}}
+function idleCam(t){if(t-cm.t0>CD[cm.m]){cm.m=(cm.m+1)%3;cm.t0=t;if(cm.m===2){{const rl=P.filter(p=>!p.npc),L=rl.length?rl:P;cm.tg=L.length?L[R()*L.length|0]:null}if(!cm.tg)cm.m=0}}
 const u=t-cm.t0;
 if(cm.m===0){want.set(Math.sin(t*.12)*8,56,16);lt.set(0,0,-20)}
 else if(cm.m===1){const a=-1.1+(u/CD[1])*2.2;want.set(Math.sin(a)*50,20+Math.sin(u*.5)*2,-24+Math.cos(a)*50);lt.set(0,2,-24)}
@@ -313,7 +315,8 @@ if(cur){const p=cur.p,e=t-cur.t0,pos=p.g.position;if(cur.f.userData.mx)cur.f.use
 want.set(pos.x+p.fx*6.4-p.fz*1.0,2.9+alt,pos.z+p.fz*6.4+p.fx*1.0);lt.set(pos.x+p.fx*.3,2.1+alt,pos.z+p.fz*.3);
 if(e<1.2){}
 else if(e<2.4){const u=(e-1.2)/1.2;if(cur.s<1){cur.s=1;splash();FXS[cur.i]()}cur.f.visible=true;FS.copy(p.bt);FS.y=-.4;cur.f.position.lerpVectors(FS,hov,u);cur.f.position.y+=Math.sin(Math.PI*u)*2.4;cur.f.rotation.z=Math.sin(u*9)*.5}
-else if(e<cur.D){if(cur.s<2){cur.s=2;const N=cur.n||1,pts=cur.tr.p*N;p.pts+=pts;p.inv[cur.nome]=(p.inv[cur.nome]||0)+N;if(cur.tr.p>=50)p.rare++;renderRank();renderJar(p);$('lt').textContent=`${p.name} pescou ${N>1?N+'x ':''}${cur.nome} +${pts}`;if(N>1){try{flash('🎣 '+p.name+': '+N+'x '+cur.nome+'! +'+pts+' pontos',3500);multiBadge(N)}catch(x){}}try{window.onPesca&&onPesca(p,(N>1?N+'x ':'')+cur.nome,pts,cur.i)}catch(x){}}
+else if(e<cur.D){if(cur.s<2&&p.npc){cur.s=2;try{window.onPescaNpc&&onPescaNpc(p,cur.nome)}catch(x){}}
+if(cur.s<2){cur.s=2;const N=cur.n||1,pts=cur.tr.p*N;p.pts+=pts;p.inv[cur.nome]=(p.inv[cur.nome]||0)+N;if(cur.tr.p>=50)p.rare++;renderRank();renderJar(p);$('lt').textContent=`${p.name} pescou ${N>1?N+'x ':''}${cur.nome} +${pts}`;if(N>1){try{flash('🎣 '+p.name+': '+N+'x '+cur.nome+'! +'+pts+' pontos',3500);multiBadge(N)}catch(x){}}try{window.onPesca&&onPesca(p,(N>1?N+'x ':'')+cur.nome,pts,cur.i)}catch(x){}}
 cur.f.position.set(hov.x,hov.y+Math.sin(t*3)*.08,hov.z);if(cur.badge){cur.badge.position.set(hov.x,hov.y+cur.top*2+.55,hov.z);cur.badge.scale.setScalar(1);cur.badge.scale.set(1.3*(1+.08*Math.sin(t*8)),.65*(1+.08*Math.sin(t*8)),1)}cur.f.rotation.set(0,e*1.6,Math.sin(t*4)*.15)}
 else{sc.remove(cur.f);if(cur.badge)sc.remove(cur.badge);p.st=1;p.t0=t;cur=null}}
 HKM.visible=false;P.forEach(p=>{const full=cur&&cur.p===p;if(!full&&!p.st)return;const e=full?t-cur.t0:t-p.t0;if(p.ar&&!p.bn)initArms(p);const v=poseAt(e,full);if(v)applyPose(p,v);else if(!full){applyPose(p,K.i);p.st=0}lineFx(p,e,full,t)});
@@ -335,4 +338,5 @@ addEventListener('resize',fit);fit();
 <script src="mergulho.js"></script>
 <script src="barco_vip.js"></script>
 <script src="trono.js"></script>
+<script src="lago_vivo.js"></script>
 </body></html>
