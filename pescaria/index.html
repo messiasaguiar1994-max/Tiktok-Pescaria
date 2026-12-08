@@ -251,7 +251,7 @@ function novoPersonagem(g,nm){let sk=false,tn=0;g.scene.traverse(o=>{if(o.isSkin
 const sit=g.animations.find(a=>/sit|sent/i.test(a.name));
 if(sit){const mx=new T.AnimationMixer(g.scene);mx.clipAction(sit).play();mx.update(Math.min(sit.duration*.6,sit.duration-.01))}
 const B=skinBox(g.scene);
-const empe=!sk&&/personagem_3/.test(nm);if(!sk&&!empe)seatify(g.scene,B,1,false,.3,.13);
+const empe=!sk;if(!sk&&!empe)seatify(g.scene,B,1,false,.3,.13);
 const o=prep(g.scene,1.55,1,B);o.traverse(x=>{if(x.isMesh)x.frustumCulled=false});
 MD.chars.push({o,an:[],skin:sk,novo:true,empe,sitPose:!!sit,u:0,g:'x',cap:tn>3e5?2:999,nome:nm})}
 // encontra pernas e bracos olhando a forma do esqueleto (os nomes dos ossos mudam de modelo para modelo)
