@@ -199,12 +199,21 @@
       } catch (e) { setTimeout(ok, 1500 + texto.length * 60); }
     });
   }
+  // voz mais alta sem estourar: ganho + limitador (?voz=1..6 na URL muda o volume)
+  function ganhoVoz() { const q = parseFloat(new URLSearchParams(location.search).get('voz')); return (q > 0 && q <= 8) ? q : 3.5; }
+  let LIMV = null;
+  function limitadorVoz() {
+    if (LIMV && LIMV.context === AC) return LIMV;
+    const c = AC.createDynamicsCompressor();
+    c.threshold.value = -14; c.knee.value = 4; c.ratio.value = 20; c.attack.value = 0.002; c.release.value = 0.2;
+    c.connect(AC.destination); LIMV = c; return c;
+  }
   async function vozIA(b64) {
     try { snd(); } catch (e) {}
     const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     const buf = await AC.decodeAudioData(u8.buffer);
     return new Promise(ok => {
-      const s = AC.createBufferSource(), g = AC.createGain(); g.gain.value = 1.6; s.buffer = buf; s.connect(g); g.connect(AC.destination);
+      const s = AC.createBufferSource(), g = AC.createGain(); g.gain.value = ganhoVoz(); s.buffer = buf; s.connect(g); g.connect(limitadorVoz());
       s.onended = ok; s.start(); setTimeout(ok, buf.duration * 1000 + 500);
     });
   }
