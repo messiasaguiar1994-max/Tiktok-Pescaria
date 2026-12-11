@@ -144,7 +144,7 @@
       fim(e) { sc.remove(e.o); }
     }
   };
-  const ORDEM = ['cardume', 'barco', 'baleia', 'cardume', 'barco', 'chuva', 'cardume', 'barco', 'arco'];
+  const ORDEM = ['cardume', 'barco', 'baleia', 'cardume', 'barco']; // chuva e arco-iris agora fazem parte do clima (clima.js)
   let nEv = 0;
   function cuidaEventos(t, dt) {
     if (!ev) {
