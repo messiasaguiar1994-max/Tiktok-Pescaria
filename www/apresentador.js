@@ -269,7 +269,8 @@
     ['Chegou nos 100 pontos? É mergulho no lago!', 'Cem pontos e o pescador pula na água, que festa!'],
     ['Com 200 pontos o pescador ganha o banco gigante!', 'Banco gigante, lá no alto, pra quem chegar nos 200!'],
     ['Com 500 pontos o pescador vem pescar no meu barco!', 'Quinhentos pontos e tem lugar pra você aqui no barco!'],
-    ['Pescador que é pescador tem paciência, viu?', 'Contam que já pescaram um peixe do tamanho desse barco aqui!']
+    ['Pescador que é pescador tem paciência, viu?', 'Contam que já pescaram um peixe do tamanho desse barco aqui!'],
+    ['Eita modão bom, hein!', 'Êta música boa pra afogar as mágoas!', 'Essa música combina demais com pescaria!', 'Ô musiquinha boa pra pescar, sô!']
   ];
 
   const vozAtual = () => localStorage.getItem('pesc_voz') || 'cedar';
