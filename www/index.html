@@ -99,10 +99,15 @@ const hat=new T.Mesh(new T.ConeGeometry(.32,.32,12),M(new T.Color().setHSL(R(),.
 const th=new T.Mesh(new T.BoxGeometry(.5,.16,.5),M(0x3d4a7a));th.position.set(0,.72,-.3);
 const rod=new T.Mesh(new T.CylinderGeometry(.02,.035,3,6),M(0x5a3a1e));rod.position.set(.35,1.05,-.3);rod.rotation.x=-1.1;
 const lb=label(name);g.add(rod,lb);const gs=gx||$('sx').value||(R()<.5?'h':'m'),ch=pickChar(gs);let mx=null,arm=[];
-if(ch&&ch.novo){const m=T.SkeletonUtils.clone(ch.o);const r=sentaNovo(m,ch);arm=r.ar;g.add(m);g.userData.mdl=m}else if(ch){const m=T.SkeletonUtils.clone(ch.o);let fy=1;if(ch.skin){const r=sit(m);fy=r.f;arm=r.ar;m.position.set(0,.08-r.hip,.12)}else m.position.set(0,.08-.95,.12);m.rotation.y=fy>0?Math.PI:0;g.add(m)}else g.add(body,head,hat,th);g.position.set(seat.x,.55,seat.z);g.rotation.y=seat.ry;g.scale.setScalar(.01);sc.add(P.length<20?sh(g):g);
+if(ch&&ch.novo){const m=T.SkeletonUtils.clone(ch.o);const r=sentaNovo(m,ch);arm=r.ar;g.add(m);g.userData.mdl=m}else if(ch){const m=T.SkeletonUtils.clone(ch.o);let fy=1;if(ch.skin){const r=sit(m);fy=r.f;arm=r.ar;m.position.set(0,.08-r.hip,.12)}else m.position.set(0,.08-.95,.12);m.rotation.y=fy>0?Math.PI:0;g.add(m)}else{g.add(body,head,hat,th);g.userData.prim=[body,head,hat,th];g.userData.gs=gs}g.position.set(seat.x,.55,seat.z);g.rotation.y=seat.ry;g.scale.setScalar(.01);sc.add(P.length<20?sh(g):g);
 const bob=new T.Mesh(new T.SphereGeometry(.1,10,8),M(0xe23a2e));const dx=seat.x-LC[0],dz=seat.z-LC[1],dl=Math.hypot(dx,dz),br=16+R()*3;bob.position.set(LC[0]+dx/dl*br,.08,LC[1]+dz/dl*br);sc.add(bob);
 const lg=new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),line=new T.Line(lg,new T.LineBasicMaterial({color:0xffffff}));line.frustumCulled=false;sc.add(line);
 const p={name,id:id||name,g,rod,bob,bt:bob.position.clone(),line,lb,mx,ar:arm,st:1,t0:clk.elapsedTime,seat,fx:-Math.sin(seat.ry),fz:-Math.cos(seat.ry),pts:0,inv:{},rare:0,seed:R()*6};seat.p=p;P.push(p);flash(name+' sentou no banco!',1800);renderRank();try{window.onSentou&&onSentou(p)}catch(x){}if(foto)setPhoto(p,(window.SERVIDOR||'')+'/foto?u='+encodeURIComponent(foto));return p}
+// quem entrou antes dos personagens 3D carregarem ganha o personagem de verdade assim que ele chega
+function trocaCorpo(p){const g=p.g,pr=g.userData.prim;if(!pr||!MD.chars.length)return;const ch=pickChar(g.userData.gs||'x');if(!ch)return;let arm=[];
+if(ch.novo){const m=T.SkeletonUtils.clone(ch.o);const r=sentaNovo(m,ch);arm=r.ar;g.add(m);g.userData.mdl=m}else{const m=T.SkeletonUtils.clone(ch.o);let fy=1;if(ch.skin){const r=sit(m);fy=r.f;arm=r.ar;m.position.set(0,.08-r.hip,.12)}else m.position.set(0,.08-.95,.12);m.rotation.y=fy>0?Math.PI:0;g.add(m)}
+pr.forEach(o=>g.remove(o));g.userData.prim=null;p.ar=arm;p.bn=undefined;p.adj=undefined;if(P.length<20)sh(g)}
+window.trocaCorpos=()=>P.forEach(p=>{try{trocaCorpo(p)}catch(e){console.error(e)}});
 // tira alguem do lago (usado pelos pescadores do lago quando gente de verdade chega)
 function removeP(p){const i=P.indexOf(p);if(i<0)return;P.splice(i,1);sc.remove(p.g);sc.remove(p.bob);sc.remove(p.line);if(p.seat&&p.seat.p===p)p.seat.p=null;try{window.tronoRemove&&tronoRemove(p)}catch(e){}for(let k=Q.length-1;k>=0;k--)if(Q[k].p===p)Q.splice(k,1);renderRank()}
 const who=()=>P.find(p=>p.name===$('nm').value.trim())||P[P.length-1];
@@ -249,7 +254,7 @@ if(sit){const mx=new T.AnimationMixer(g.scene);mx.clipAction(sit).play();mx.upda
 const B=skinBox(g.scene);
 const empe=!sk;if(!sk&&!empe)seatify(g.scene,B,1,false,.3,.13);
 const o=prep(g.scene,1.55,1,B);o.traverse(x=>{if(x.isMesh)x.frustumCulled=false});
-MD.chars.push({o,an:[],skin:sk,novo:true,empe,sitPose:!!sit,u:0,g:'x',cap:tn>3e5?2:999,nome:nm})}
+MD.chars.push({o,an:[],skin:sk,novo:true,empe,sitPose:!!sit,u:0,g:'x',cap:tn>3e5?2:999,nome:nm});setTimeout(()=>window.trocaCorpos&&trocaCorpos(),0)}
 // encontra pernas e bracos olhando a forma do esqueleto (os nomes dos ossos mudam de modelo para modelo)
 function cadeias(m){m.updateMatrixWorld(true);const bones=[];m.traverse(o=>{if(o.isBone)bones.push(o)});if(!bones.length)return null;
 const kids=b=>b.children.filter(x=>x.isBone&&!/_end|end$/i.test(x.name)),B=skinBox(m),H=B[4]-B[1],cx=(B[0]+B[3])/2,y0=B[1],L=b=>m.worldToLocal(wp(b));
