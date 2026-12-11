@@ -113,7 +113,7 @@
     if (!cfg.ligado()) return;
     // junta eventos repetidos do mesmo tipo (ex.: varias pessoas chegando)
     const igual = fila.find(f => f.tipo === tipo && (tipo === 'chegou' || tipo === 'sentou' || tipo === 'chat'));
-    if (igual) { igual.evento = evento; igual.t = agora(); igual.nomes = (igual.nomes || []).concat(extra && extra.nome ? [extra.nome] : []); return; }
+    if (igual) { igual.evento = evento; igual.t = agora(); igual.nomes = (igual.nomes || []).concat(extra && extra.nome ? [extra.nome] : []); if (extra && 'novo' in extra) igual.novo = extra.novo; return; }
     fila.push({ tipo, evento, prio, t: agora(), nomes: extra && extra.nome ? [extra.nome] : [], ...(extra || {}) });
     if (fila.length > 12) { fila.sort((a, b) => b.prio - a.prio); fila.length = 12; }
   }
@@ -163,11 +163,15 @@
   window.apresentadorMergulho = p => { poe('mergulho', p.name + ' chegou a ' + (p.mgN * 100) + ' pontos e vai dar um MERGULHO comemorativo no lago! Narre a comemoracao e desafie os outros a chegarem a 100 pontos tambem.', 8, { nome: p.name }); };
   window.onSentou = p => {}; // sem boas-vindas individuais (economiza credito)
   window.apresentadorTrono = p => { poe('trono', p.name + ' chegou a 200 pontos e ganhou o banco gigante, acima de todo mundo! Comemore curtinho.', 8, { nome: p.name }); };
+  const jaFalou = new Set();
   window.apresentadorEvento = d => {
     if (d.tipo === 'comentario' && d.texto) {
       chat.push({ nome: d.nome, texto: String(d.texto).slice(0, 120) }); if (chat.length > 8) chat.shift();
       try { mostraComentario(d); } catch (e) {}
-      poe('chat', 'Responda o comentario de ' + d.nome + ': "' + String(d.texto).slice(0, 120) + '"', 3, { nome: d.nome });
+      const novo = !jaFalou.has(d.nome); jaFalou.add(d.nome);
+      poe('chat', novo
+        ? d.nome + ' acabou de entrar no jogo comentando: "' + String(d.texto).slice(0, 120) + '". Chame pelo nome, de as boas-vindas ao lago e responda o comentario, bem curtinho.'
+        : 'Responda pelo nome o comentario de ' + d.nome + ': "' + String(d.texto).slice(0, 120) + '"', 4, { nome: d.nome, novo });
     } // quem chega na live nao e cumprimentado (economiza credito)
   };
 
@@ -181,7 +185,7 @@
       case 'barco': return pick(['Bem-vindo a bordo, ' + n + '! Agora pesca comigo no barco!', 'Olha quem subiu no barco! ' + n + ', 500 pontos!']);
       case 'trono': return pick([n + ' chegou nos 200 e ganhou o banco gigante!', 'Olha o trono do ' + n + '! 200 pontos!']);
       case 'mergulho': return pick(['OLHA O MERGULHO! ' + n + ' bateu 100 pontos!', 'Que mergulho, ' + n + '! Cem pontos!']);
-      case 'chat': return pick(['É isso aí, ' + n + '! O peixe tá mordendo!', 'Boa, ' + n + '! Que lago animado hoje!']);
+      case 'chat': return f.novo ? pick(['Bem-vindo ao lago, ' + n + '! Pega a vara e boa pescaria!', 'Olha quem chegou! Seja bem-vindo, ' + n + '!', 'Opa, ' + n + ' chegou no lago! Boa pescaria!']) : pick(['É isso aí, ' + n + '! O peixe tá mordendo!', 'Boa, ' + n + '! Que lago animado hoje!', 'Valeu, ' + n + '! Tamo junto nessa pescaria!']);
       default: return pick(['Dá um tep tep na telinha que o peixe vem!', 'Que pescaria boa hoje, hein, galera!', 'Olha o ranking, galera, tá pegando fogo!']);
     }
   }
@@ -316,9 +320,12 @@
     if (t - ultimaFala < 1500) return;
     const presente = fila.filter(f => f.prio >= 6).sort((a, b) => b.prio - a.prio || b.t - a.t)[0];
     if (presente && t - inicioFala >= 8000) { fila.splice(fila.indexOf(presente), 1); return falar(presente); }
+    // quem comenta: o capitao responde pelo nome (no maximo 1 fala a cada 9s)
+    const com = fila.filter(f => f.tipo === 'chat').sort((a, b) => b.t - a.t)[0];
+    if (com && t - inicioFala >= 9000) { fila.splice(fila.indexOf(com), 1); return falar(com); }
     if (t - inicioFala < 20000) return;
     nSlot++;
-    if (fila.length && nSlot % 3 === 0 && podeIA()) { fila.sort((a, b) => b.prio - a.prio || b.t - a.t); return falar(fila.shift()); } // 1 em cada 3: responde um comentario (IA)
+    if (fila.length && podeIA()) { fila.sort((a, b) => b.prio - a.prio || b.t - a.t); return falar(fila.shift()); }
     const op = FRASES[nAssunto++ % FRASES.length];
     falar({ tipo: 'parado', texto: op[Math.random() * op.length | 0], prio: 1, nomes: [] });
   }, 600);
