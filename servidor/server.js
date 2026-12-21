@@ -217,6 +217,18 @@ async function diagnostico(res) {
   diagCache = d; return json(res, d);
 }
 
+// ---------- arquivos do jogo (pasta www) para rodar tudo no PC ----------
+const fs = require('fs'), path = require('path');
+const WWW = path.join(__dirname, '..', 'www');
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.woff2': 'font/woff2' };
+function jogoLocal(res, rel) {
+  if (rel.endsWith('/')) rel += 'index.html';
+  const arq = path.join(WWW, decodeURIComponent(rel));
+  if (!arq.startsWith(WWW) || !fs.existsSync(arq) || fs.statSync(arq).isDirectory()) { res.writeHead(404, CORS); return res.end(); }
+  res.writeHead(200, { 'Content-Type': TIPOS[path.extname(arq).toLowerCase()] || 'application/octet-stream', ...CORS });
+  fs.createReadStream(arq).pipe(res);
+}
+
 // ---------- rotas ----------
 http.createServer((req, res) => {
   let u; try { u = new URL(req.url, 'http://x'); } catch (e) { res.writeHead(400); return res.end(); }
@@ -248,5 +260,7 @@ http.createServer((req, res) => {
     const s = salas.get(usuario); if (!s) return json(res, { erro: 'nenhum app conectado em @' + usuario }, 404);
     s.emit(q); return json(res, { ok: true, enviado: q });
   }
+  // no PC (sem Render): o próprio servidor também entrega o jogo em /jogo/  ->  http://localhost:PORTA/jogo/?u=SEU_USUARIO
+  if (r === '/jogo' || r.startsWith('/jogo/')) return jogoLocal(res, r === '/jogo' ? '/' : r.slice(5));
   res.writeHead(404, CORS); res.end();
 }).listen(PORTA, () => console.log('Servidor da Pescaria ao Vivo na porta ' + PORTA));
